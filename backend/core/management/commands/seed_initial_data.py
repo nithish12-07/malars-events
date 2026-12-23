@@ -16,12 +16,11 @@ SAMPLES_DIR = Path(settings.MEDIA_ROOT) / "samples"
 
 
 def attach_sample_image(instance, field_name: str, filename: str, overwrite: bool = False):
-    """Attach a sample image from media/samples/ if it exists."""
+    """
+    Attach a deterministic sample image from media/samples/ without generating
+    random filename suffixes. Repairs missing paths after container redeploys.
+    """
     field = getattr(instance, field_name)
-    if field and not overwrite:
-        return
-    if field and overwrite:
-        field.delete(save=False)
     sample_path = SAMPLES_DIR / filename
     if not sample_path.exists():
         png_path = sample_path.with_suffix(".png")
@@ -29,8 +28,20 @@ def attach_sample_image(instance, field_name: str, filename: str, overwrite: boo
             sample_path = png_path
         else:
             return
-    with open(sample_path, "rb") as f:
-        field.save(sample_path.name, File(f), save=False)
+
+    upload_to = instance._meta.get_field(field_name).upload_to
+    target_rel = f"{upload_to.rstrip('/')}/{sample_path.name}"
+    target_abs = Path(settings.MEDIA_ROOT) / target_rel
+
+    current_missing = bool(field.name) and not (Path(settings.MEDIA_ROOT) / field.name).exists()
+    if field.name and not overwrite and not current_missing:
+        return
+
+    target_abs.parent.mkdir(parents=True, exist_ok=True)
+    if not target_abs.exists() or overwrite:
+        target_abs.write_bytes(sample_path.read_bytes())
+
+    field.name = target_rel
 
 
 SERVICE_DATA = [
