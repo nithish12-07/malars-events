@@ -1,10 +1,12 @@
 """
 Automated tests for S Malar's Events Supporters backend APIs and security boundaries.
 """
+import shutil
+import tempfile
 from datetime import date, timedelta
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework import status
 from rest_framework.test import APIClient
 from gallery.models import GalleryCategory, GalleryImage
@@ -19,7 +21,15 @@ TINY_PNG = (
 )
 
 
+_TEST_MEDIA = tempfile.mkdtemp(prefix="smalars_test_media_")
+
+
+@override_settings(MEDIA_ROOT=_TEST_MEDIA)
 class PublicAccessAndSecurityTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(_TEST_MEDIA, ignore_errors=True)
     def setUp(self):
         self.client = APIClient()
         self.site_info = WebsiteInformation.objects.create()
