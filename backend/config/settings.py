@@ -36,11 +36,21 @@ DEBUG = env_bool("DJANGO_DEBUG", True)
 
 ALLOWED_HOSTS = env_list(
     "DJANGO_ALLOWED_HOSTS",
-    ["localhost", "127.0.0.1", "www.smalarsevents.com", "smalarsevents.com", ".up.railway.app", ".railway.app"],
+    [
+        "localhost",
+        "127.0.0.1",
+        "www.smalarsevents.com",
+        "smalarsevents.com",
+        ".up.railway.app",
+        ".railway.app",
+        "healthcheck.railway.app",
+    ],
 )
 _railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
 if _railway_domain and _railway_domain not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(_railway_domain)
+if "healthcheck.railway.app" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append("healthcheck.railway.app")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
